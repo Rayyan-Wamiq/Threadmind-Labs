@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+*.log
+*.bak
+index.html.new
+build_err.txt
+src/test.txt
+.DS_Store
