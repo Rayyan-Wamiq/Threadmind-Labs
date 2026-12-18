@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import "./styles.css";
+import ServiceDetailPage, { SERVICE_PAGES } from "./ServiceDetailPage.jsx";
+import AboutDetailPage, { ABOUT_PAGES } from "./AboutDetailPage.jsx";
+import { CONTACT_CONFIG } from "./config.js";
+const WHATSAPP_URL = CONTACT_CONFIG.whatsappUrl;
 const go = (id) => (e) => {
   e.preventDefault();
   document.getElementById(id).scrollIntoView({ behavior: "smooth" });
@@ -75,12 +79,16 @@ function Count({ to, suf }) {
     </b>
   );
 }
-function Nav() {
+function Nav({ activePage, onNavigate }) {
   const [s, setS] = useState(false),
     [a, setA] = useState("home");
   useEffect(() => {
     const f = () => {
       setS(scrollY > 30);
+      if (activePage) {
+        setA(activePage);
+        return;
+      }
       const ids = ["home", "services", "process", "about", "contact"];
       let c = "home";
       ids.forEach((i) => {
@@ -95,7 +103,7 @@ function Nav() {
     addEventListener("scroll", f);
     f();
     return () => removeEventListener("scroll", f);
-  }, []);
+  }, [activePage]);
   const L = [
     ["home", "Home"],
     ["services", "Services"],
@@ -103,10 +111,18 @@ function Nav() {
     ["about", "About"],
     ["contact", "Contact"],
   ];
+  const handleNav = (id) => (e) => {
+    e.preventDefault();
+    if (onNavigate) {
+      onNavigate(id);
+    } else {
+      go(id)(e);
+    }
+  };
   return (
-    <nav className={s ? "s" : ""}>
+    <nav className={s || activePage ? "s" : ""}>
       <div className="w">
-        <a href="#home" className="logo-link" onClick={go("home")}>
+        <a href="#home" className="logo-link" onClick={handleNav("home")}>
           <Logo />
         </a>
         <div className="links">
@@ -115,13 +131,13 @@ function Nav() {
               key={i}
               href={"#" + i}
               className={a === i ? "on" : ""}
-              onClick={go(i)}
+              onClick={handleNav(i)}
             >
               {t}
             </a>
           ))}
         </div>
-        <a className="btn" href="#contact" onClick={go("contact")}>
+        <a className="btn" href="#contact" onClick={handleNav("contact")}>
           Get Started →
         </a>
       </div>
@@ -246,22 +262,6 @@ function Hero() {
               We build innovative software, deliver reliable IT services, and
               streamline operations for modern startups and enterprises.
             </p>
-          </Rv>
-          <Rv
-            d=".3"
-            style={{
-              display: "flex",
-              gap: 12,
-              marginTop: 26,
-              flexWrap: "wrap",
-            }}
-          >
-            <a className="btn" href="#services" onClick={go("services")}>
-              Explore Our Solutions →
-            </a>
-            <a className="btn g" href="#contact" onClick={go("contact")}>
-              ▶ Watch Demo
-            </a>
           </Rv>
         </div>
         <div className="stage">
@@ -728,7 +728,7 @@ function ModalHeroVisual({ variant }) {
   );
 }
 
-function ServiceModal({ service, onClose }) {
+function ServiceModal({ service, onClose, onViewMore }) {
   const detail = SERVICE_DETAILS[service.title];
 
   useEffect(() => {
@@ -908,14 +908,32 @@ function ServiceModal({ service, onClose }) {
             </div>
           </div>
 
-          {/* Bottom signature accent strip */}
-          <div className="modal-footer-accent" aria-hidden="true">
-            <span className="accent-line" />
-            <span className="accent-slash" />
-            <span className="accent-slash" />
-            <span className="accent-slash" />
-            <span className="accent-slash" />
-            <span className="accent-bar" />
+          {/* Bottom footer row — View More Details CTA left + signature accent strip right */}
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="modal-details-btn"
+              onClick={() => onViewMore?.(service)}
+            >
+              <span>View More Details</span>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M6 4L10 8L6 12"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <div className="modal-footer-accent" aria-hidden="true">
+              <span className="accent-line" />
+              <span className="accent-slash" />
+              <span className="accent-slash" />
+              <span className="accent-slash" />
+              <span className="accent-slash" />
+              <span className="accent-bar" />
+            </div>
           </div>
         </div>
       </div>
@@ -923,9 +941,7 @@ function ServiceModal({ service, onClose }) {
   );
 }
 
-function Services() {
-  const [modalService, setModalService] = useState(null);
-
+function Services({ modalService, setModalService, onViewMore }) {
   useEffect(() => {
     document.body.classList.toggle("no-scroll", !!modalService);
     return () => {
@@ -979,7 +995,11 @@ function Services() {
           ))}
         </div>
         {modalService && (
-          <ServiceModal service={modalService} onClose={handleClose} />
+          <ServiceModal
+            service={modalService}
+            onClose={handleClose}
+            onViewMore={onViewMore}
+          />
         )}
         <Rv>
           <div className="proc-showcase" id="process">
@@ -1067,7 +1087,12 @@ function Services() {
                 <p>Let's discuss your ideas and turn them into reality.</p>
               </div>
             </div>
-            <a className="cta-btn" href="#contact" onClick={go("contact")}>
+            <a
+              className="cta-btn cursor-pointer"
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <span>Book a Consultation</span>
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path
@@ -1154,51 +1179,63 @@ const CORE_VALUES = [
   },
 ];
 
-function About() {
+function About({ openAboutPage }) {
   return (
     <section id="about" className="about">
-      <div className="w about-hero">
-        <div>
-          <Rv>
-            <span className="pill">About Threadmind Labs</span>
-            <h2 style={{ fontSize: "clamp(34px,5vw,52px)" }}>
-              Our <span className="r">Mission</span>
-            </h2>
-            <p className="l">
-              To empower businesses with innovative technology, delivering
-              scalable solutions that drive growth and create lasting impact.
-            </p>
-          </Rv>
-          <Rv d=".15">
-            <div className="stats">
-              <div>
-                <Count to={100} suf="+" />
-                <span>Projects Delivered</span>
-              </div>
-              <div>
-                <Count to={50} suf="+" />
-                <span>Happy Clients</span>
-              </div>
-            </div>
-            <a className="btn" href="#contact" onClick={go("contact")}>
-              Learn More About Us →
-            </a>
-          </Rv>
+      <div className="about-hero-band">
+        <div className="about-bg-media" aria-hidden="true">
+          <img
+            src="/haedquarter.png"
+            alt=""
+            className="about-bg-img"
+          />
+          <div className="about-bg-fade" />
         </div>
-        <Rv d=".1">
-          <div className="bld-stage">
-            <div className="bld-glow" aria-hidden="true" />
-            <div className="bld-dots" aria-hidden="true" />
-            <div className="bld">
-              <img
-                src="/haedquarter.png"
-                alt="Threadmind Labs Headquarters"
-                className="bld-img"
-              />
-              <div className="bld-blend" aria-hidden="true" />
-            </div>
+        <div className="w about-hero-inner">
+          <div className="about-mission-copy">
+            <Rv>
+              <span className="pill">About Threadmind Labs</span>
+              <h2 style={{ fontSize: "clamp(32px,4.4vw,48px)" }}>
+                Our <span className="r">Mission</span>{" "}
+                <span className="about-and">and</span>{" "}
+                <span className="r">Vision</span>
+              </h2>
+              <p className="l" style={{ maxWidth: 500 }}>
+                Our mission is to empower ambitious businesses with resilient
+                custom software, dependable cloud infrastructure, and automated
+                back-office operations that eliminate bottlenecks and drive
+                measurable growth.
+              </p>
+              <p className="l about-sub-copy">
+                Our vision is to serve as the trusted long-term engineering
+                backbone for scaling teams — turning complex technology into
+                reliable, secure digital systems built to create lasting impact.
+              </p>
+            </Rv>
+            <Rv d=".15">
+              <div className="stats">
+                <div>
+                  <Count to={100} suf="+" />
+                  <span>Projects Delivered</span>
+                </div>
+                <div>
+                  <Count to={50} suf="+" />
+                  <span>Happy Clients</span>
+                </div>
+              </div>
+              <a
+                href="#core-strategic-pillars"
+                className="btn"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openAboutPage("Core Strategic Pillars");
+                }}
+              >
+                Learn More About Us →
+              </a>
+            </Rv>
           </div>
-        </Rv>
+        </div>
       </div>
       <div className="w values-section">
         <Rv>
@@ -1235,7 +1272,7 @@ function About() {
     </section>
   );
 }
-function Contact() {
+function Contact({ serviceInterest, setServiceInterest }) {
   const [ok, setOk] = useState(false);
   const sub = (e) => {
     e.preventDefault();
@@ -1274,7 +1311,10 @@ function Contact() {
             </div>
             <div>
               <label>Service Interest</label>
-              <select defaultValue="">
+              <select
+                value={serviceInterest}
+                onChange={(e) => setServiceInterest(e.target.value)}
+              >
                 <option value="" disabled>
                   Select a Service
                 </option>
@@ -1303,12 +1343,18 @@ function Contact() {
             <h3 style={{ fontSize: 24 }}>Within 24 Hours</h3>
             <p>We value your time.</p>
             <h5>Contact Us Directly</h5>
-            <p>📞 +92 300 123 4567</p>
-            <p>✉ hello@threadmindlabs.com</p>
+            <p>📞 {CONTACT_CONFIG.phone}</p>
+            <p>✉ {CONTACT_CONFIG.email}</p>
             <p>📍 123 Tech Avenue, Islamabad, PK</p>
             <h5>Book a Consultation</h5>
             <p>Choose a time slot that works for you.</p>
-            <a className="btn g" href="#contact" style={{ marginTop: 8 }}>
+            <a
+              className="btn g cursor-pointer"
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ marginTop: 8 }}
+            >
               📅 Schedule a Meeting →
             </a>
           </div>
@@ -1318,6 +1364,21 @@ function Contact() {
   );
 }
 function App() {
+  const [activeServicePage, setActiveServicePage] = useState(() => {
+    const match = Object.entries(SERVICE_PAGES).find(
+      ([, p]) => window.location.hash === p.slug,
+    );
+    return match ? match[0] : null;
+  });
+  const [activeAboutPage, setActiveAboutPage] = useState(() => {
+    const match = Object.entries(ABOUT_PAGES).find(
+      ([, p]) => window.location.hash === p.slug,
+    );
+    return match ? match[0] : null;
+  });
+  const [modalService, setModalService] = useState(null);
+  const [serviceInterest, setServiceInterest] = useState("");
+
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
@@ -1336,13 +1397,132 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const onPopState = () => {
+      const serviceMatch = Object.entries(SERVICE_PAGES).find(
+        ([, p]) => window.location.hash === p.slug,
+      );
+      setActiveServicePage(serviceMatch ? serviceMatch[0] : null);
+      const aboutMatch = Object.entries(ABOUT_PAGES).find(
+        ([, p]) => window.location.hash === p.slug,
+      );
+      setActiveAboutPage(aboutMatch ? aboutMatch[0] : null);
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const openServicePage = (svc) => {
+    if (!svc || !SERVICE_PAGES[svc.title]) return;
+    setModalService(null);
+    setActiveAboutPage(null);
+    document.body.classList.remove("no-scroll");
+    const slug = SERVICE_PAGES[svc.title].slug;
+    if (slug && window.location.hash !== slug) {
+      window.history.pushState(null, "", slug);
+    }
+    setActiveServicePage(svc.title);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  };
+
+  const openAboutPage = (pageKey) => {
+    if (!pageKey || !ABOUT_PAGES[pageKey]) return;
+    setModalService(null);
+    setActiveServicePage(null);
+    document.body.classList.remove("no-scroll");
+    const slug = ABOUT_PAGES[pageKey].slug;
+    if (slug && window.location.hash !== slug) {
+      window.history.pushState(null, "", slug);
+    }
+    setActiveAboutPage(pageKey);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  };
+
+  const navigateToSection = (sectionId, options = {}) => {
+    const wasOnDetail = !!activeServicePage;
+    const wasOnAbout = !!activeAboutPage;
+    if (wasOnDetail || wasOnAbout) {
+      setActiveServicePage(null);
+      setActiveAboutPage(null);
+      const currentSlug =
+        Object.values(SERVICE_PAGES).find((p) => window.location.hash === p.slug) ||
+        Object.values(ABOUT_PAGES).find((p) => window.location.hash === p.slug);
+      if (currentSlug) {
+        window.history.pushState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+      }
+    }
+    if (options.serviceInterest) {
+      setServiceInterest(options.serviceInterest);
+    }
+    const scrollTarget = () => {
+      if (sectionId === "home") {
+        window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+      } else {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+      }
+      if (options.openModalTitle) {
+        const match = SV.find(([, title]) => title === options.openModalTitle);
+        if (match) {
+          setModalService({ icon: match[0], title: match[1] });
+        }
+      }
+    };
+    if (wasOnDetail || wasOnAbout) {
+      requestAnimationFrame(() => requestAnimationFrame(scrollTarget));
+    } else {
+      scrollTarget();
+    }
+  };
+
   return (
     <>
-      <Nav />
-      <Hero />
-      <Services />
-      <About />
-      <Contact />
+      <Nav
+        activePage={
+          activeServicePage ? "services" : activeAboutPage ? "about" : null
+        }
+        onNavigate={navigateToSection}
+      />
+      {activeServicePage && SERVICE_PAGES[activeServicePage] ? (
+        <ServiceDetailPage
+          serviceTitle={activeServicePage}
+          onBackHome={() => navigateToSection("home")}
+          onBackToServices={() => navigateToSection("services")}
+          onRequestProposal={(svcName) =>
+            navigateToSection("contact", { serviceInterest: svcName })
+          }
+          onSelectOtherService={(svcTitle) =>
+            navigateToSection("services", { openModalTitle: svcTitle })
+          }
+        />
+      ) : activeAboutPage && ABOUT_PAGES[activeAboutPage] ? (
+        <AboutDetailPage
+          pageKey={activeAboutPage}
+          onBackHome={() => navigateToSection("home")}
+          onBackToAbout={() => navigateToSection("about")}
+          onPartnerWithUs={() => navigateToSection("contact")}
+        />
+      ) : (
+        <>
+          <Hero />
+          <Services
+            modalService={modalService}
+            setModalService={setModalService}
+            onViewMore={openServicePage}
+          />
+          <About
+            openAboutPage={openAboutPage}
+          />
+          <Contact
+            serviceInterest={serviceInterest}
+            setServiceInterest={setServiceInterest}
+          />
+        </>
+      )}
       <footer>© 2026 Threadmind Labs. All rights reserved.</footer>
     </>
   );
