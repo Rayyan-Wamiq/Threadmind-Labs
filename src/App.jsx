@@ -81,7 +81,8 @@ function Count({ to, suf }) {
 }
 function Nav({ activePage, onNavigate }) {
   const [s, setS] = useState(false),
-    [a, setA] = useState("home");
+    [a, setA] = useState("home"),
+    [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     const f = () => {
       setS(scrollY > 30);
@@ -104,6 +105,17 @@ function Nav({ activePage, onNavigate }) {
     f();
     return () => removeEventListener("scroll", f);
   }, [activePage]);
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [activePage]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const L = [
     ["home", "Home"],
     ["services", "Services"],
@@ -113,6 +125,7 @@ function Nav({ activePage, onNavigate }) {
   ];
   const handleNav = (id) => (e) => {
     e.preventDefault();
+    setMenuOpen(false);
     if (onNavigate) {
       onNavigate(id);
     } else {
@@ -120,7 +133,7 @@ function Nav({ activePage, onNavigate }) {
     }
   };
   return (
-    <nav className={s || activePage ? "s" : ""}>
+    <nav className={s || activePage || menuOpen ? "s" : ""}>
       <div className="w">
         <a href="#home" className="logo-link" onClick={handleNav("home")}>
           <Logo />
@@ -137,9 +150,38 @@ function Nav({ activePage, onNavigate }) {
             </a>
           ))}
         </div>
-        <a className="btn" href="#contact" onClick={handleNav("contact")}>
+        <a className="btn nav-cta" href="#contact" onClick={handleNav("contact")}>
           Get Started →
         </a>
+        <button
+          type="button"
+          className={`nav-toggle${menuOpen ? " open" : ""}`}
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-nav-drawer"
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+      </div>
+      <div id="mobile-nav-drawer" className={`mobile-menu${menuOpen ? " open" : ""}`}>
+        <div className="mobile-menu-inner">
+          {L.map(([i, t]) => (
+            <a
+              key={i}
+              href={"#" + i}
+              className={`mobile-menu-link${a === i ? " on" : ""}`}
+              onClick={handleNav(i)}
+            >
+              {t}
+            </a>
+          ))}
+          <a className="btn mobile-menu-cta" href="#contact" onClick={handleNav("contact")}>
+            Get Started →
+          </a>
+        </div>
       </div>
     </nav>
   );
