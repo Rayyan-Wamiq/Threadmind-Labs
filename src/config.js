@@ -32,4 +32,5 @@ export const CONTACT_CONFIG = Object.freeze({
   email: String(
     import.meta.env.VITE_CONTACT_EMAIL || DEFAULT_CONTACT_EMAIL,
   ).trim(),
+  web3formsKey: String(import.meta.env.VITE_WEB3FORMS_KEY || "").trim(),
 });

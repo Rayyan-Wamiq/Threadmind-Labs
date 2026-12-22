@@ -750,6 +750,16 @@ textarea {
   font-size: 14px;
   grid-column: 1/-1;
 }
+.err {
+  background: #e11d2e14;
+  border: 1px solid #e11d2e44;
+  color: #b91c1c;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 13.5px;
+  grid-column: 1/-1;
+}
 footer {
   padding: 28px 0;
   text-align: center;

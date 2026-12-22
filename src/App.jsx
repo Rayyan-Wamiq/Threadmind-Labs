@@ -1316,9 +1316,60 @@ function About({ openAboutPage }) {
 }
 function Contact({ serviceInterest, setServiceInterest }) {
   const [ok, setOk] = useState(false);
-  const sub = (e) => {
+  const [sending, setSending] = useState(false);
+  const [err, setErr] = useState("");
+  const sub = async (e) => {
     e.preventDefault();
-    setOk(true);
+    if (sending) return;
+    setErr("");
+
+    const accessKey = CONTACT_CONFIG.web3formsKey;
+    if (!accessKey || accessKey === "your_web3forms_access_key_here") {
+      setErr(
+        `Form is not configured yet. Please email us at ${CONTACT_CONFIG.email} or use WhatsApp.`,
+      );
+      return;
+    }
+
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    if (fd.get("botcheck")) return;
+
+    setSending(true);
+    try {
+      const payload = {
+        access_key: accessKey,
+        subject: `New Inquiry from ${fd.get("name") || "Website Visitor"}`,
+        from_name: "Threadmind Labs Website",
+        name: String(fd.get("name") || "").trim(),
+        email: String(fd.get("email") || "").trim(),
+        company: String(fd.get("company") || "").trim() || "Not specified",
+        service: String(fd.get("service") || "").trim() || "Not specified",
+        message: String(fd.get("message") || "").trim(),
+      };
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setOk(true);
+        form.reset();
+        setServiceInterest("");
+      } else {
+        setErr(
+          data.message || "Could not send inquiry. Please try again shortly.",
+        );
+      }
+    } catch {
+      setErr("Network error. Please check your connection and try again.");
+    } finally {
+      setSending(false);
+    }
   };
   return (
     <section id="contact" className="contact">
@@ -1339,21 +1390,29 @@ function Contact({ serviceInterest, setServiceInterest }) {
             to you shortly.
           </p>
           <form className="form card" style={{ marginTop: 24 }} onSubmit={sub}>
+            <input
+              type="checkbox"
+              name="botcheck"
+              tabIndex={-1}
+              autoComplete="off"
+              style={{ display: "none" }}
+            />
             <div>
               <label>Full Name *</label>
-              <input required placeholder="John Doe" />
+              <input name="name" required placeholder="John Doe" />
             </div>
             <div>
               <label>Work Email *</label>
-              <input required type="email" placeholder="you@company.com" />
+              <input name="email" required type="email" placeholder="you@company.com" />
             </div>
             <div>
               <label>Company Name</label>
-              <input placeholder="Your Company" />
+              <input name="company" placeholder="Your Company" />
             </div>
             <div>
               <label>Service Interest</label>
               <select
+                name="service"
                 value={serviceInterest}
                 onChange={(e) => setServiceInterest(e.target.value)}
               >
@@ -1367,13 +1426,19 @@ function Contact({ serviceInterest, setServiceInterest }) {
             </div>
             <div className="f">
               <label>Project Brief *</label>
-              <textarea required placeholder="Tell us about your project..." />
+              <textarea name="message" required placeholder="Tell us about your project..." />
             </div>
+            {err && <div className="err">{err}</div>}
             {ok ? (
               <div className="ok">✓ Thanks! We'll reply within 24 hours.</div>
             ) : (
-              <button className="btn f" style={{ justifyContent: "center" }}>
-                ✈ Send Inquiry
+              <button
+                type="submit"
+                className="btn f"
+                disabled={sending}
+                style={{ justifyContent: "center", opacity: sending ? 0.7 : 1 }}
+              >
+                {sending ? "Sending..." : "✈ Send Inquiry"}
               </button>
             )}
           </form>
